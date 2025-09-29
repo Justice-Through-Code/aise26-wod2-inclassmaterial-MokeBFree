@@ -52,7 +52,7 @@ def login():
     username = data.get('username')
     password = data.get('password')
     
-    hashed_password = hashlib.md5(password.encode()).hexdigest()
+    hashed_password = hashlib.md5(password.encode()).hexdigest() #security issue weak hashing
     
     conn = get_db_connection()
     # Security Issue: SQL injection vulnerability

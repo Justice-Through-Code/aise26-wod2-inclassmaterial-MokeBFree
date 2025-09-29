@@ -16,18 +16,46 @@ import requests
 import sqlite3
 import hashlib
 
-API_KEY = "sk-live-1234567890abcdef"
-DATABASE_URL = "postgresql://admin:password123@localhost/prod"
-DEBUG_MODE = True
+API_KEY = "sk-live-1234567890abcdef" #Hardcoded API Key - place in env file
+DATABASE_URL = "postgresql://admin:password123@localhost/prod" #this should also be in the .env file
+DEBUG_MODE = True #This should be False 
 
 def authenticate_user(username, password):
     conn = sqlite3.connect("users.db")
-    query = f"SELECT * FROM users WHERE username='{username}' AND password='{password}'"
+    query = f"SELECT * FROM users WHERE username='{username}' AND password='{password}'" 
+    
+    """**🔴 SECURITY: Possible SQL Injection**
+**Line 25:** SQL query built as F string allows for SQL injection
+**Impact:** malicious actors could gain access to sensitive data
+**Suggestion:** 
+
+# Instead of this vulnerable code:
+    query = f"SELECT * FROM users WHERE username='{username}' AND password='{password}
+
+# Use this secure approach:
+Use placeholders (?) and pass the values as a tuple to execute():
+
+**Priority:** Critical"""
+
     
     result = conn.execute(query).fetchone()
     
-    print(f"Login attempt: {username}:{password}")
+    print(f"Login attempt: {username}:{password}") #Password stored as plain text
     
+    """**🔴 SECURITY: Sharing secrets**
+**Line 43:** Password stored as plain text
+**Impact:** malicious actors could gain access to sensitive data
+**Suggestion:** 
+
+# Instead of this vulnerable code:
+    print(f"Login attempt: {username}:{password}")
+
+# Use this secure approach:
+mask the password instead of plain text
+
+**Priority:** Critical"""
+
+
     response = requests.post("https://api.auth.com/verify", 
                            data={"user": username, "key": API_KEY})
     
@@ -35,41 +63,70 @@ def authenticate_user(username, password):
 
 def reset_password(user_id, new_password):
     conn = sqlite3.connect("users.db")
+    query = f"UPDATE users SET password='{new_password}' WHERE id={user_id}" #SQL Injection risk
+
+    """**🔴 SECURITY: SQL Injection Risk**
+**Line 66:** query set as f-string
+**Impact:** malicious actors could gain access to sensitive data
+**Suggestion:** 
+
+# Instead of this vulnerable code:
     query = f"UPDATE users SET password='{new_password}' WHERE id={user_id}"
+
+# Use this secure approach:
+Use placeholders (?) and pass the values as a tuple to execute():
+
+**Priority:** Critical"""
+
     conn.execute(query)
     conn.commit()
     
 def hash_password(password):
+    return hashlib.md5(password.encode()).hexdigest() #md5 is broken and insecure. Use stronger hashing
+
+        """**🔴 SECURITY: Outdated Hashing**
+        
+**Line 85:** md5 algorithm is broken and insecure
+**Impact:** malicious actors could gain access to sensitive data
+**Suggestion:** 
+
+# Instead of this vulnerable code:
     return hashlib.md5(password.encode()).hexdigest()
 
-def admin_check(user_id):
-    if user_id == 1 or user_id == "admin":
+# Use this secure approach:
+Use placeholders (?) and pass the values as a tuple to execute():
+
+**Priority:** Critical"""
+
+def admin_check(user_id): 
+    if user_id == 1 or user_id == "admin": #Easy privilege escalation
         return True
     return False
-```
 
----
+        """**🔴 SECURITY: Hard coded special values**
+**Line 101:** hard coded special values allow for easy privilege escalation
 
-## Your Task (10 minutes individual work)
-
-**Find and document at least 6 security issues** using this professional format:
-
-```markdown
-## Code Review Comments
-
-**🔴 SECURITY: [Issue Type]**
-**Line X:** [Specific problem description]
-**Impact:** [What could go wrong if exploited]
+**Impact:** malicious actors could gain access to sensitive data
 **Suggestion:** 
-```python
-# Instead of this vulnerable code:
-vulnerable_example()
 
+# Instead of this vulnerable code:
+    return hashlib.md5(password.encode()).hexdigest()
+    
 # Use this secure approach:
-secure_example()
-```
-**Priority:** Critical/High/Medium/Low
-```
+Use placeholders (?) and pass the values as a tuple to execute():
+
+**Priority:** Critical"""
+
+        """**🔴 SECURITY: Database connection was never closed**
+**Line 118:** Database hasn't been officially closed
+
+**Impact:** could cause memory leaks or locked DB files
+**Suggestion:** 
+    
+# Use this secure approach:
+always close DB connection (use with... connect(..) as con:)
+
+
 
 ---
 
